@@ -1,3 +1,8 @@
+.datafile-source-view.mod-cm6,
+.datafile-source-view.mod-cm6 > .cm-editor {
+	height: 100%;
+}
+
 .datafile-source-view.mod-cm6 .cm-gutters {
 	flex: 0 0 auto;
 	background-color: transparent;
