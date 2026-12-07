@@ -7,23 +7,32 @@ import JsonlView from "./views/jsonl-view";
 import TxtView from "./views/txt-view";
 import YamlView from "./views/yaml-view";
 import {DEFAULT_SETTINGS, LoaderPluginSettings} from "./loader-plugin-settings";
+import {registerExtensionsSafely} from "./services/extension-registration";
 
 export default class LoaderPlugin extends Plugin {
 	settings: LoaderPluginSettings;
 
 	onload(): void {
 		void this.loadSettings().then(() => {
-			this.TryRegisterTxt();
-
-			this.tryRegisterJson();
-			this.tryRegisterJsonl();
-
-			this.tryRegisterXml();
-
-			this.tryRegisterYaml();
-
-			// This adds a settings tab so the user can configure various aspects of the plugin
+			// Add the settings tab first so it stays available even if a format fails to register.
 			this.addSettingTab(new LoaderSettingTab(this.app, this));
+
+			const registrations: Array<[string, () => void]> = [
+				["TXT", () => this.TryRegisterTxt()],
+				["JSON", () => this.tryRegisterJson()],
+				["JSONL", () => this.tryRegisterJsonl()],
+				["XML", () => this.tryRegisterXml()],
+				["YAML", () => this.tryRegisterYaml()],
+			];
+			for (const [format, register] of registrations) {
+				try {
+					register();
+				} catch (error) {
+					console.error(`Data Files Editor: failed to register ${format} support.`, error);
+				}
+			}
+		}).catch((error: unknown) => {
+			console.error("Data Files Editor: failed to load.", error);
 		});
 	}
 	
@@ -32,7 +41,7 @@ export default class LoaderPlugin extends Plugin {
 			this.registerView(constants.VIEW_TYPE_TXT, (leaf: WorkspaceLeaf) => new TxtView(leaf, this));
 
 		if (this.settings.doLoadTxt)
-			this.registerExtensions([constants.EXT_TXT], constants.VIEW_TYPE_TXT);
+			registerExtensionsSafely(this, [constants.EXT_TXT], constants.VIEW_TYPE_TXT);
 
 		if (this.settings.doCreateTxt)
 			this.registerContextMenuCommand(constants.EXT_TXT);
@@ -41,7 +50,7 @@ export default class LoaderPlugin extends Plugin {
 	private tryRegisterJson(): void {
 		if (this.settings.doLoadJson) {
 			this.registerView(constants.VIEW_TYPE_JSON, (leaf: WorkspaceLeaf) => new JsonView(leaf, this));
-			this.registerExtensions([constants.EXT_JSON], constants.VIEW_TYPE_JSON);
+			registerExtensionsSafely(this, [constants.EXT_JSON], constants.VIEW_TYPE_JSON);
 		}
 
 		if (this.settings.doCreateJson)
@@ -51,7 +60,7 @@ export default class LoaderPlugin extends Plugin {
 	private tryRegisterJsonl(): void {
 		if (this.settings.doLoadJsonl) {
 			this.registerView(constants.VIEW_TYPE_JSONL, (leaf: WorkspaceLeaf) => new JsonlView(leaf, this));
-			this.registerExtensions([constants.EXT_JSONL], constants.VIEW_TYPE_JSONL);
+			registerExtensionsSafely(this, [constants.EXT_JSONL], constants.VIEW_TYPE_JSONL);
 		}
 
 		if (this.settings.doCreateJsonl)
@@ -60,7 +69,7 @@ export default class LoaderPlugin extends Plugin {
 
 	private tryRegisterXml(): void {
 		if (this.settings.doLoadXml)
-			this.registerExtensions([constants.EXT_XML, constants.EXT_XSD], constants.VIEW_TYPE_TXT);
+			registerExtensionsSafely(this, [constants.EXT_XML, constants.EXT_XSD], constants.VIEW_TYPE_TXT);
 
 		if (this.settings.doCreateXml) {
 			this.registerContextMenuCommand(constants.EXT_XML);
@@ -70,7 +79,7 @@ export default class LoaderPlugin extends Plugin {
 	private tryRegisterYaml(): void {
 		if (this.settings.doLoadYaml) {
 			this.registerView(constants.VIEW_TYPE_YAML, (leaf: WorkspaceLeaf) => new YamlView(leaf, this));
-			this.registerExtensions([constants.EXT_YAML, constants.EXT_YML], constants.VIEW_TYPE_YAML);
+			registerExtensionsSafely(this, [constants.EXT_YAML, constants.EXT_YML], constants.VIEW_TYPE_YAML);
 		}
 		if (this.settings.doCreateYaml)
 			this.registerContextMenuCommand(constants.EXT_YAML);
