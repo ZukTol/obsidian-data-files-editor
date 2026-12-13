@@ -9,9 +9,10 @@ export class Plugin {
 	views: Array<{type: string; creator: ViewCreator}> = [];
 	extensions: Array<{extensions: string[]; viewType: string}> = [];
 	fileMenuHandlers: FileMenuHandler[] = [];
+	cleanups: Array<() => unknown> = [];
 	private settingsTabReady: () => void = () => undefined;
 	settingsTabAdded = new Promise<void>(resolve => this.settingsTabReady = resolve);
-	app = {
+	app: {viewRegistry?: unknown; workspace: {on: (name: string, callback: FileMenuHandler) => unknown}} = {
 		workspace: {
 			on: (_name: string, callback: FileMenuHandler) => {
 				this.fileMenuHandlers.push(callback);
@@ -29,10 +30,25 @@ export class Plugin {
 	}
 
 	registerExtensions(extensions: string[], viewType: string): void {
+		// Mirror Obsidian, which forwards to the app's view registry when one exists.
+		(this.app.viewRegistry as {registerExtensions?: (extensions: string[], viewType: string) => void} | undefined)
+			?.registerExtensions?.(extensions, viewType);
 		this.extensions.push({extensions, viewType});
 	}
 
 	registerEvent(): void {
+	}
+
+	register(cleanup: () => unknown): void {
+		this.cleanups.push(cleanup);
+	}
+
+	unload(): void {
+		for (const cleanup of this.cleanups.splice(0))
+			cleanup();
+		for (const entry of this.extensions.splice(0))
+			(this.app.viewRegistry as {unregisterExtensions?: (extensions: string[]) => void} | undefined)
+				?.unregisterExtensions?.(entry.extensions);
 	}
 
 	addSettingTab(): void {

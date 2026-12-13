@@ -49,6 +49,25 @@ and the YAML setting controls `.yaml` and `.yml` together.
 - **THEN** it registers `.txt` for the plain-text editor
 - **AND** it leaves `.xml`, `.xsd`, and `.json` unregistered by the plugin
 
+#### Scenario: Obsidian already knows an extension without an editor
+
+- **WHEN** the plugin loads with an extension enabled that Obsidian already lists without assigning
+  an editor to it, such as `.json` in Obsidian 1.15
+- **THEN** it associates the extension with the plugin's editor
+- **AND** it restores Obsidian's original entry for the extension when the plugin unloads
+
+#### Scenario: Another editor already handles an extension
+
+- **WHEN** the plugin loads with an extension enabled that another editor already handles
+- **THEN** it leaves that association unchanged, logs a warning, and registers its remaining
+  extensions
+
+#### Scenario: A format fails to register
+
+- **WHEN** registering one format fails while the plugin loads
+- **THEN** it logs the error, still registers the remaining enabled formats, and still adds its
+  settings tab
+
 ### Requirement: File creation commands
 
 The plugin SHALL offer `Create .<extension> file` commands in the file context menu for enabled
