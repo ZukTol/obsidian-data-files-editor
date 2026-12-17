@@ -21,12 +21,11 @@ documentation snapshot at commit `663ebfc61060c22e85e0af12e681f63aa74b99bd`.
 
 ## Decisions
 
-### Use existing creation settings for all supported extensions
+### Reuse the existing creation commands
 
-Register XSD alongside XML when `doCreateXml` is enabled, and YML alongside YAML when
-`doCreateYaml` is enabled. Update the setting labels to show both extensions. These pairs
-already share load settings and editors. Separate creation toggles would add persisted options
-and another set of startup gates.
+Apply the workflow to the five commands already registered by the plugin. `doCreateXml` governs
+creation of `.xml`, and `doCreateYaml` governs creation of `.yaml`. The existing load settings
+also cover opening and editing `.xsd` and `.yml` files.
 
 ### Allocate default names in the shared creation path
 
@@ -87,7 +86,6 @@ editor lifecycle, including the JSON Lines validation path.
 
 ## Migration Plan
 
-Reload the plugin after building to exercise the new flow. On reload, saved XML and YAML
-creation preferences also determine whether the XSD and YML commands appear. Existing files and
-saved settings need no migration. Reverting the plugin build restores the earlier menu and
-creation flow and preserves files created or renamed by users.
+Reload the plugin after building to exercise the new flow. The existing settings carry over
+automatically. Reverting the plugin build restores the earlier creation flow and preserves
+files created or renamed by users.

@@ -2,41 +2,13 @@
 
 ## MODIFIED Requirements
 
-### Requirement: File creation commands
-
-The plugin SHALL offer a `Create .<extension> file` command in the file context menu for each
-enabled extension among `.txt`, `.json`, `.jsonl`, `.xml`, `.xsd`, `.yaml`, and `.yml`. The XML
-creation setting SHALL control XML and XSD together, and the YAML creation setting SHALL
-control YAML and YML together. Creation settings SHALL operate independently of load settings.
-
-#### Scenario: Enable creation with loading disabled
-
-- **WHEN** the plugin loads with JSON creation enabled and JSON loading disabled
-- **THEN** the file context menu includes `Create .json file`
-
-#### Scenario: Disable creation with loading enabled
-
-- **WHEN** the plugin loads with YAML creation disabled and YAML loading enabled
-- **THEN** the file context menu omits both `Create .yaml file` and `Create .yml file`
-- **AND** the plugin still opens `.yaml` and `.yml` files in the YAML editor
-
-#### Scenario: Enable creation for a pair of extensions
-
-- **WHEN** the plugin loads with XML and YAML creation enabled
-- **THEN** the file context menu offers creation commands for `.xml`, `.xsd`, `.yaml`, and `.yml`
-
-#### Scenario: Disable XML creation with XML loading enabled
-
-- **WHEN** the plugin loads with XML creation disabled and XML loading enabled
-- **THEN** the file context menu omits both `Create .xml file` and `Create .xsd file`
-- **AND** the plugin still opens `.xml` and `.xsd` files in the plain-text editor
-
 ### Requirement: File creation destination and outcome
 
-The plugin SHALL create an empty file inside a selected folder or alongside a selected file.
-It SHALL use `Untitled.<extension>` when available, then the first available
-`Untitled <number>.<extension>`, starting at 1. It SHALL preserve files and folders already
-occupying a candidate path and show a notice if creation or opening fails.
+For each enabled creation command (`.txt`, `.json`, `.jsonl`, `.xml`, or `.yaml`), the plugin SHALL
+create an empty file inside a selected folder or alongside a selected file. It SHALL use
+`Untitled.<extension>` when available, then the first available `Untitled <number>.<extension>`,
+starting at 1. It SHALL preserve files and folders occupying candidate paths and show a notice
+if creation or opening fails.
 
 #### Scenario: Create from a folder menu
 
@@ -52,15 +24,15 @@ occupying a candidate path and show a notice if creation or opening fails.
 
 #### Scenario: Target path already exists
 
-- **WHEN** the user creates an XSD file in `config` while a file occupies `config/Untitled.xsd`
-  and a folder occupies `config/Untitled 1.xsd`
-- **THEN** the plugin creates an empty `config/Untitled 2.xsd` and preserves both entries
+- **WHEN** the user creates an XML file in `config` while a file occupies `config/Untitled.xml`
+  and a folder occupies `config/Untitled 1.xml`
+- **THEN** the plugin creates an empty `config/Untitled 2.xml` and preserves both entries
 
 #### Scenario: Choose a default name for a different extension
 
-- **WHEN** the user creates a YML file in a folder that contains `Untitled.yaml`
-- **AND** `Untitled.yml` is available
-- **THEN** the plugin creates an empty `Untitled.yml` alongside `Untitled.yaml`
+- **WHEN** the user creates a YAML file in a folder that contains `Untitled.txt`
+- **AND** `Untitled.yaml` is available
+- **THEN** the plugin creates an empty `Untitled.yaml` alongside `Untitled.txt`
 
 #### Scenario: Create twice in quick succession
 
@@ -108,9 +80,9 @@ the current filename and focus the editor.
 
 #### Scenario: Name the file and begin typing its contents
 
-- **WHEN** a new YML file opens in the plugin editor and the user types `App config` and presses
+- **WHEN** a new YAML file opens in the plugin editor and the user types `App config` and presses
   Enter
-- **THEN** the text replaces the selected default basename and the file is named `App config.yml`
+- **THEN** the text replaces the selected default basename and the file is named `App config.yaml`
 - **AND** the next text the user types appears in the editor at the start of the empty file
 
 #### Scenario: Keep the suggested name
