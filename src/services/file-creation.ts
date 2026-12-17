@@ -1,4 +1,4 @@
-import {App, TFile, Vault} from "obsidian";
+import {App, FileSystemAdapter, Platform, TFile, Vault} from "obsidian";
 import {path} from "../utils";
 
 // The vault index is case-sensitive and may not yet include entries on disk.
@@ -26,12 +26,46 @@ export async function renameCreatedFile(app: App, file: TFile, value: string): P
 	await app.fileManager.renameFile(file, destination);
 }
 
+function waitForIndexedFile(vault: Vault, filePath: string): Promise<TFile> {
+	const existing = vault.getAbstractFileByPath(filePath);
+	if (existing instanceof TFile)
+		return Promise.resolve(existing);
+
+	return new Promise((resolve, reject) => {
+		const event = vault.on("create", file => {
+			if (!(file instanceof TFile) || file.path !== filePath)
+				return;
+			window.clearTimeout(timeout);
+			vault.offref(event);
+			resolve(file);
+		});
+		const timeout = window.setTimeout(() => {
+			vault.offref(event);
+			reject(new Error(`Created ${filePath}, but it did not appear in Obsidian in time.`));
+		}, 5000);
+	});
+}
+
 export async function createUntitledFile(vault: Vault, folder: string, extension: string): Promise<TFile> {
+	const {adapter} = vault;
 	for (let index = 0; ; index++) {
 		const name = index === 0 ? "Untitled" : `Untitled ${index}`;
 		const candidate = path.join(folder, `${name}.${extension}`);
 		if (await isOccupied(vault, candidate))
 			continue;
+
+		if (Platform.isDesktop && adapter instanceof FileSystemAdapter) {
+			// eslint-disable-next-line @typescript-eslint/no-require-imports, no-undef -- Electron's CommonJS loader provides Node modules on desktop.
+			const {promises} = require("fs") as typeof import("fs");
+			try {
+				await promises.writeFile(adapter.getFullPath(candidate), "", {flag: "wx"});
+			} catch (error) {
+				if ((error as {code?: string} | null)?.code === "EEXIST")
+					continue;
+				throw error;
+			}
+			return waitForIndexedFile(vault, candidate);
+		}
 
 		try {
 			return await vault.create(candidate, "");

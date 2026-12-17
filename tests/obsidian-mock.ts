@@ -78,6 +78,12 @@ export class PluginSettingTab {
 export class TFile {
 }
 
+export const Platform = {isDesktop: false};
+
+export class FileSystemAdapter {
+	constructor(readonly getFullPath: (path: string) => string) {}
+}
+
 export class Setting {
 }
 

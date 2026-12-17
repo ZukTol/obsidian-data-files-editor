@@ -1,8 +1,11 @@
 import {strict as assert} from "node:assert";
+import {mkdtemp, readFile, rm, rmdir, writeFile} from "node:fs/promises";
+import {tmpdir} from "node:os";
+import {join} from "node:path";
 import type {TAbstractFile, TFile as VaultFile} from "obsidian";
 import LoaderPlugin from "../src/main";
 import BaseView from "../src/views/base-view";
-import {notices, Plugin, TFile} from "./obsidian-mock";
+import {FileSystemAdapter, notices, Platform, Plugin, TFile} from "./obsidian-mock";
 
 async function setup(data = {}) {
 	notices.length = 0;
@@ -102,7 +105,60 @@ async function namingSession(ext = "txt") {
 	return {...ui, file: ui.view.file!, entries, disk, renames, fileManager, leaf, submit};
 }
 
+async function testDesktopCreationCollision(): Promise<void> {
+	const {vault, create, entries, opened} = await setup();
+	const folder = await mkdtemp(join(tmpdir(), "data-files-loader-"));
+	const occupied = "Untitled.txt";
+	const next = "Untitled 1.txt";
+	const original = "Written by another process";
+	const file = Object.assign(new TFile(), {path: next});
+	const adapter = new FileSystemAdapter(path => join(folder, path));
+	let removedListener = false;
+	Object.assign(vault, {
+		adapter: Object.assign(adapter, {
+			async exists(path: string) {
+				if (path === occupied)
+					await writeFile(adapter.getFullPath(path), original, {flag: "wx"});
+				return false;
+			}
+		}),
+		async create(path: string, content: string) {
+			await writeFile(adapter.getFullPath(path), content);
+			return Object.assign(new TFile(), {path});
+		},
+		on(_event: string, callback: (created: TFile) => void) {
+			setImmediate(() => {
+				entries.set(next, file);
+				callback(file);
+			});
+			return callback;
+		},
+		offref() { removedListener = true; }
+	});
+	const windowDescriptor = Object.getOwnPropertyDescriptor(globalThis, "window");
+	Object.defineProperty(globalThis, "window", {configurable: true, value: {setTimeout, clearTimeout}});
+	Platform.isDesktop = true;
+	try {
+		await create("txt", {path: "/"});
+		assert.equal(await readFile(adapter.getFullPath(occupied), "utf8"), original);
+		assert.equal(await readFile(adapter.getFullPath(next), "utf8"), "");
+		assert.deepEqual(opened, [{file, state: {active: true}}]);
+		assert.deepEqual(notices, []);
+		assert.equal(removedListener, true);
+	} finally {
+		Platform.isDesktop = false;
+		if (windowDescriptor)
+			Object.defineProperty(globalThis, "window", windowDescriptor);
+		else
+			Reflect.deleteProperty(globalThis, "window");
+		await rm(adapter.getFullPath(occupied), {force: true});
+		await rm(adapter.getFullPath(next), {force: true});
+		await rmdir(folder);
+	}
+}
+
 async function run() {
+	await testDesktopCreationCollision();
 	{
 		const {create, entries} = await setup();
 		const sibling = Object.assign(new TFile(), {path: "config/settings.md", parent: {path: "config"}});

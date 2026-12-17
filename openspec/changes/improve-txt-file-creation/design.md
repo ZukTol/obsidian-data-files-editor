@@ -30,12 +30,20 @@ also cover opening and editing `.xsd` and `.yml` files.
 ### Allocate default names in the shared creation path
 
 Reuse the existing context-menu destination and normalized path helper. Generate candidates for
-the selected extension, check vault entries and adapter existence, and create the first free
-candidate with `Vault.create(path, "")`. The vault lookup is case-sensitive. The adapter check
-can identify unindexed entries and collisions on case-insensitive file systems. Serialize
-allocation and creation within the plugin so rapid menu clicks produce distinct files. If
-creation fails and the candidate has become occupied, check the next candidate. Surface other
-errors through the current notice path.
+the selected extension and check vault entries and adapter existence. The vault lookup is
+case-sensitive. The adapter check can identify unindexed entries and collisions on
+case-insensitive file systems. Serialize allocation and creation within the plugin so rapid menu
+clicks produce distinct files.
+
+On desktop, use `FileSystemAdapter.getFullPath` and create the empty file with Node's exclusive
+`wx` flag. If another writer claims the path first, `EEXIST` advances to the next candidate.
+Once the file is on disk, use the vault index or its `create` event to obtain the `TFile` for
+opening. If indexing times out, leave the created file on disk and show a notice.
+
+Other adapters use `Vault.create(path, "")`. If creation fails and the candidate has become
+occupied, check the next candidate. Surface other errors through the current notice path.
+The public adapter API has no exclusive-create option, so this fallback only serializes requests
+from this plugin.
 [Vault.getAbstractFileByPath](https://github.com/obsidianmd/obsidian-developer-docs/blob/663ebfc61060c22e85e0af12e681f63aa74b99bd/en/Reference/TypeScript%20API/Vault/getAbstractFileByPath.md)
 [DataAdapter.exists](https://github.com/obsidianmd/obsidian-developer-docs/blob/663ebfc61060c22e85e0af12e681f63aa74b99bd/en/Reference/TypeScript%20API/DataAdapter/exists.md)
 [Vault.create](https://github.com/obsidianmd/obsidian-developer-docs/blob/663ebfc61060c22e85e0af12e681f63aa74b99bd/en/Reference/TypeScript%20API/Vault/create.md)
