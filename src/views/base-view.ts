@@ -6,12 +6,19 @@ import {Compartment, EditorState, Extension} from "@codemirror/state";
 import {redo} from "@codemirror/commands"
 import {basicSetup} from "codemirror";
 
+interface NamingSession {
+	file: TFile;
+	path: string;
+	field: HTMLLabelElement;
+	input: HTMLInputElement;
+}
+
 export default abstract class BaseView extends TextFileView {
 	public plugin: LoaderPlugin;
 	protected cmEditor: EditorView;
 	protected editorEl: HTMLDivElement;
 	private readonly lineWrappingCompartment = new Compartment();
-	private nameField?: HTMLLabelElement;
+	private namingSession?: NamingSession;
 
 	protected constructor(leaf: WorkspaceLeaf, plugin: LoaderPlugin) {
 		super(leaf);
@@ -33,8 +40,9 @@ export default abstract class BaseView extends TextFileView {
 	startNaming(file: TFile): void {
 		this.removeNameField();
 		const field = this.editorEl.createEl("label", {cls: "datafile-name", text: "File name"});
-		this.nameField = field;
 		const input = field.createEl("input", {type: "text"});
+		const session = {file, path: file.path, field, input};
+		this.namingSession = session;
 		input.value = file.basename;
 		field.createSpan({text: `.${file.extension}`});
 		this.editorEl.prepend(field);
@@ -43,18 +51,19 @@ export default abstract class BaseView extends TextFileView {
 				return;
 			event.preventDefault();
 			event.stopPropagation();
-			if (input.readOnly || this.nameField !== field || this.file !== file)
+			if (input.readOnly || this.namingSession !== session || this.file !== file)
 				return;
-			if (event.key === "Escape" || input.value === file.basename) {
-				this.finishNaming(file, field, input);
+			if (file.path !== session.path || event.key === "Escape" || input.value === file.basename) {
+				this.finishNaming(session);
 				return;
 			}
 
 			input.readOnly = true;
 			void renameCreatedFile(this.app, file, input.value).then(
-				() => this.finishNaming(file, field, input),
+				() => this.finishNaming(session),
 				(error: unknown) => {
-					input.readOnly = false;
+					if (this.namingSession === session)
+						input.readOnly = false;
 					new Notice(error instanceof Error ? error.message : String(error));
 				}
 			);
@@ -63,9 +72,10 @@ export default abstract class BaseView extends TextFileView {
 		input.select();
 	}
 
-	private finishNaming(file: TFile, field: HTMLLabelElement, input: HTMLInputElement): void {
-		if (this.nameField !== field || this.file !== file)
+	private finishNaming(session: NamingSession): void {
+		if (this.namingSession !== session || this.file !== session.file)
 			return;
+		const {input} = session;
 		const focusEditor = input.ownerDocument.activeElement === input &&
 			this.app.workspace.getActiveViewOfType(TextFileView) === this;
 		this.removeNameField();
@@ -74,8 +84,15 @@ export default abstract class BaseView extends TextFileView {
 	}
 
 	private removeNameField(): void {
-		this.nameField?.remove();
-		this.nameField = undefined;
+		this.namingSession?.field.remove();
+		this.namingSession = undefined;
+	}
+
+	onRename(file: TFile): Promise<void> {
+		const session = this.namingSession;
+		if (session?.file === file && session.path !== file.path)
+			this.finishNaming(session);
+		return super.onRename(file);
 	}
 
 	onUnloadFile(file: TFile): Promise<void> {

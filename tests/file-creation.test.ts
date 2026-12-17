@@ -93,6 +93,7 @@ async function namingSession(ext = "txt") {
 			entries.delete(file.path);
 			file.path = destination;
 			entries.set(destination, file);
+			await ui.view.onRename(file);
 		}
 	};
 	Object.assign(mock.app, {fileManager});
@@ -313,6 +314,20 @@ async function run() {
 		assert.deepEqual(renames, [], "preserves a separate file with that exact spelling");
 		await submit("untitled");
 		assert.deepEqual(renames, ["config/untitled.txt"]);
+	}
+	for (const notify of [true, false]) {
+		const {submit, input, field, view, file, document, editor, renames} = await namingSession();
+		input.value = "Draft";
+		Object.assign(file, {path: "config/External.json", basename: "External", extension: "json"});
+		if (notify) {
+			await view.onRename(file);
+			assert.equal(field.visible, false, "external rename closes the name field immediately");
+		}
+		await submit(input.value);
+		assert.equal(file.path, "config/External.json");
+		assert.deepEqual(renames, []);
+		assert.equal(field.visible, false);
+		assert.equal(document.activeElement, editor);
 	}
 	for (const action of ["switch tabs", "focus elsewhere", "unload", "close"]) {
 		const {submit, input, field, fileManager, view, file, leaf, document, renames} = await namingSession();

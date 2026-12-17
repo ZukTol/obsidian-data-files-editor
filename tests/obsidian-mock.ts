@@ -110,6 +110,8 @@ export class TextFileView {
 
 	async onUnloadFile(): Promise<void> {}
 
+	async onRename(): Promise<void> {}
+
 	onClose(): Promise<void> {
 		return Promise.resolve();
 	}
