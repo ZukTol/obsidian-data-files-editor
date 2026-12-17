@@ -1,7 +1,8 @@
 # Obsidian Data Files editor plugin
 ![Release workflow status](https://github.com/ZukTol/obsidian-data-files-editor/actions/workflows/release.yml/badge.svg) ![GitHub release (latest SemVer)](https://img.shields.io/github/v/release/ZukTol/obsidian-data-files-editor?style=plastic&sort=semver)
 
-This plugin adds an ability to create and edit files of types: `.txt`, `.json`, `.jsonl`, `.xml`, `.xsd`, `.yaml`, and `.yml` in Obsidian (https://obsidian.md)
+Create and edit `.txt`, `.json`, `.jsonl`, `.xml`, and `.yaml` files in [Obsidian](https://obsidian.md).
+You can also edit existing `.xsd` and `.yml` files.
 
 ## Installation
 1. Open Settings > Third-party plugin
@@ -13,7 +14,8 @@ This plugin adds an ability to create and edit files of types: `.txt`, `.json`, 
 
 ## Usage
 ### Settings
-You can separately enable editing and creation of each type of data file.
+Enable loading and creation independently for each format. XML loading includes `.xsd` and
+YAML loading includes `.yml`. Reload the plugin after changing these settings.
 ![screenshot of settings screen](images/settings.png)
 ### TXT editor
 ![txt editor](images/txt.png)
@@ -23,6 +25,8 @@ You can separately enable editing and creation of each type of data file.
 Doesn't have highlighting yet, will be added in future releases
 ![xml editor](images/xml.png)
 ### File creation
-You can create files of each type from the context menu in file tree. If you click on the folder, file will be created inside the folder. If you click on any file, new file will be created on the same level that selected file.
+Right-click a file or folder in the file explorer and choose the type of file to create.
+When the name field appears, type a name and press **Enter** to start editing.
+
 ![context menu](images/context_menu.png)
 
