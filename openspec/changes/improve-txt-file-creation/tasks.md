@@ -41,5 +41,7 @@ Record automated results and Obsidian test-vault coverage separately.
   and reopen a file for each of the five creation commands. Check that valid JSON Lines data saves
   after renaming and that invalid data still triggers the existing save validation.
 - [ ] 3.2 Verify occupied defaults, a pinned-tab fallback, and creation with loading disabled
-  in the test vault. Record the Obsidian version and any minimum-version, pop-out, or mobile
-  coverage still pending.
+  in the test vault. Record API introduction versions, the Obsidian version tested, and any
+  minimum-version, pop-out, or mobile coverage still pending. If the implementation requires
+  a higher minimum, document the API and version in the design and update `manifest.json`.
+  Verify the matching entry in `versions.json` when assigning the release version.

@@ -35,8 +35,9 @@ The existing data-file editing capability covers this workflow.
 ## Impact
 
 The context-menu flow in `src/main.ts` and the shared editor view in `src/views/base-view.ts`
-are affected, along with tests and README usage instructions. The change targets the declared
-minimum Obsidian version of `0.16.0` and existing desktop and mobile support.
+are affected, along with tests and README usage instructions. The implementation may raise the
+current Obsidian minimum of `0.16.0` if reliable tab activation or editor focus requires a newer
+public API. The resulting plugin release will require the minimum version in its manifest.
 
 Out of scope are changes to Markdown creation, a general-purpose rename UI, and changes to file
 encodings, editor persistence, or format-specific editing and validation.

@@ -42,14 +42,19 @@ errors through the current notice path.
 
 ### Open through Obsidian's normal tab selection
 
-Select the leaf with `workspace.getLeaf(false)` and await `leaf.openFile(file, { active: true })`.
+Select the leaf with `workspace.getLeaf(false)` and start by awaiting
+`leaf.openFile(file, { active: true })`.
 Obsidian selects a navigable leaf and creates one if none is available. Opening the file through
-the host lets it choose the registered editor. Calling the options overload of
-`setActiveLeaf` to focus the tab would introduce an API documented since `0.16.3`.
+the host lets it choose the registered editor. If explicit activation is needed, use the options
+overload of `workspace.setActiveLeaf`, documented since `0.16.3`. If the view is still deferred
+when naming should begin, consider the awaitable `workspace.revealLeaf` API documented since
+`1.7.2`. The installed `1.4.11` declarations type `revealLeaf` as returning `void`, so the
+awaitable contract requires matching declarations and a runtime check if selected.
 [Workspace.getLeaf](https://github.com/obsidianmd/obsidian-developer-docs/blob/663ebfc61060c22e85e0af12e681f63aa74b99bd/en/Reference/TypeScript%20API/Workspace/getLeaf_1.md)
 [WorkspaceLeaf.openFile](https://github.com/obsidianmd/obsidian-developer-docs/blob/663ebfc61060c22e85e0af12e681f63aa74b99bd/en/Reference/TypeScript%20API/WorkspaceLeaf/openFile.md)
 [OpenViewState.active](https://github.com/obsidianmd/obsidian-developer-docs/blob/663ebfc61060c22e85e0af12e681f63aa74b99bd/en/Reference/TypeScript%20API/OpenViewState/active.md)
 [Workspace.setActiveLeaf](https://github.com/obsidianmd/obsidian-developer-docs/blob/663ebfc61060c22e85e0af12e681f63aa74b99bd/en/Reference/TypeScript%20API/Workspace/setActiveLeaf.md)
+[Workspace.revealLeaf](https://github.com/obsidianmd/obsidian-developer-docs/blob/663ebfc61060c22e85e0af12e681f63aa74b99bd/en/Reference/TypeScript%20API/Workspace/revealLeaf.md)
 
 ### Hand off naming to the opened plugin view
 
@@ -80,12 +85,19 @@ editor lifecycle, including the JSON Lines validation path.
   time, clear the session on file unload or view close, and check file identity and focus ownership
   before restoring focus. Use the view's owner document for focus checks in pop-out windows.
   [Support pop-out windows](https://github.com/obsidianmd/obsidian-developer-docs/blob/663ebfc61060c22e85e0af12e681f63aa74b99bd/en/Plugins/Guides/Support%20pop-out%20windows.md)
-- Current declarations do not establish activation or keyboard timing on Obsidian `0.16.0` or
-  mobile. Verify keyboard handoff in the desktop test vault and record older-version and mobile
-  coverage separately.
+- Verify tab activation and keyboard handoff in the desktop test vault. Set the support floor
+  from the public APIs required by the working implementation. If it needs a newer API, use the
+  lowest release that supports that API and the required behavior. Record the tested Obsidian
+  version and any minimum-version or mobile behavior still unverified.
 
 ## Migration Plan
 
 Reload the plugin after building to exercise the new flow. The existing settings carry over
 automatically. Reverting the plugin build restores the earlier creation flow and preserves
 files created or renamed by users.
+
+If the support floor increases, set `minAppVersion` in `manifest.json`. At the release version
+bump, add a matching `versions.json` entry for the new plugin release and preserve the earlier
+entries so older Obsidian clients can still resolve a compatible release.
+[Manifest](https://github.com/obsidianmd/obsidian-developer-docs/blob/663ebfc61060c22e85e0af12e681f63aa74b99bd/en/Reference/Manifest.md)
+[Versions](https://github.com/obsidianmd/obsidian-developer-docs/blob/663ebfc61060c22e85e0af12e681f63aa74b99bd/en/Reference/Versions.md)
