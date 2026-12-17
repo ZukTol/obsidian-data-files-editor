@@ -35,7 +35,7 @@ async function setup(data = {}) {
 	const requests: boolean[] = [];
 	const opened: Array<{file: TFile; state: unknown}> = [];
 	const leaf = {
-		view: {} as unknown,
+		view: {getViewType: () => "external-editor"},
 		async openFile(file: TFile, state: unknown) { opened.push({file, state}); }
 	};
 	Object.assign(mock.app, {vault});
@@ -214,11 +214,13 @@ async function run() {
 		assert.ok(entries.has("config/Untitled.txt"));
 	}
 	{
-		const {create, requests, opened, entries} = await setup({doLoadJson: false});
+		const {create, requests, opened, entries, leaf} = await setup({doLoadJson: false});
+		leaf.view = {getViewType: () => "empty"};
 		await create("json");
 		assert.deepEqual(requests, [false]);
 		assert.deepEqual(opened, [{file: entries.get("config/Untitled.json"), state: {active: true}}]);
-		assert.deepEqual(notices, []);
+		assert.ok(entries.has("config/Untitled.json"));
+		assert.deepEqual(notices, ["Created config/Untitled.json, but Obsidian could not open it."]);
 	}
 	{
 		const {create, entries, leaf} = await setup();
@@ -254,10 +256,17 @@ async function run() {
 		assert.equal(field.visible, false, "a view showing another file skips naming");
 	}
 	{
-		const {create, leaf} = await setup({doLoadTxt: false});
+		const {create, entries, leaf} = await setup({doLoadTxt: false});
+		leaf.view = {getViewType: () => "empty"};
 		let started = false;
-		leaf.openFile = async file => { leaf.view = {file, startNaming() { started = true; }}; };
+		let externalFile: TFile | undefined;
+		leaf.openFile = async file => {
+			externalFile = file;
+			const view = {getViewType: () => "external-editor", startNaming() { started = true; }};
+			leaf.view = view;
+		};
 		await create("txt");
+		assert.equal(externalFile, entries.get("config/Untitled.txt"));
 		assert.equal(started, false, "other editors retain control of their UI");
 		assert.deepEqual(notices, []);
 	}
@@ -315,7 +324,7 @@ async function run() {
 		input.press("Enter");
 		input.press("Escape");
 		assert.equal(field.visible, true);
-		if (action === "switch tabs") leaf.view = {};
+		if (action === "switch tabs") leaf.view = {getViewType: () => "empty"};
 		if (action === "focus elsewhere") document.activeElement = {};
 		if (action === "unload") await view.onUnloadFile(file);
 		if (action === "close") await view.onClose();

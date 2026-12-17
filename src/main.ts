@@ -127,8 +127,11 @@ export default class LoaderPlugin extends Plugin {
 			const file = await createUntitledFile(this.app.vault, dirPath, extension);
 			const leaf = this.app.workspace.getLeaf(false);
 			await leaf.openFile(file, {active: true});
-			if (leaf.view instanceof BaseView && leaf.view.file === file)
-				leaf.view.startNaming(file);
+			const {view} = leaf;
+			if (view.getViewType() === "empty")
+				new Notice(`Created ${file.path}, but Obsidian could not open it.`);
+			else if (view instanceof BaseView && view.file === file)
+				view.startNaming(file);
 		} catch (error) {
 			new Notice(error instanceof Error ? error.message : String(error));
 		}
