@@ -1,6 +1,26 @@
-.datafile-source-view.mod-cm6,
-.datafile-source-view.mod-cm6 > .cm-editor {
+.datafile-source-view.mod-cm6 {
+	display: flex;
+	flex-direction: column;
 	height: 100%;
+}
+
+.datafile-source-view.mod-cm6 > .cm-editor {
+	flex: 1;
+	min-height: 0;
+}
+
+.datafile-name {
+	display: flex;
+	align-items: center;
+	gap: var(--size-4-2);
+	padding: var(--size-4-2);
+	font-size: var(--font-ui-small);
+	color: var(--text-muted);
+}
+
+.datafile-name input {
+	flex: 1;
+	min-width: 0;
 }
 
 .datafile-source-view.mod-cm6 .cm-gutters {

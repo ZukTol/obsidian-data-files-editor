@@ -25,6 +25,20 @@ export class Plugin {
 		return this.data;
 	}
 
+	menuFor(file: TAbstractFile) {
+		const commands: Array<{title: string; click: () => Promise<void>}> = [];
+		const menuItem = {
+			title: "",
+			setTitle(title: string) { this.title = title; return this; },
+			setIcon() { return this; },
+			onClick(click: () => Promise<void>) { commands.push({title: this.title, click}); }
+		};
+		const menu = {addItem: (callback: (item: typeof menuItem) => void) => callback(menuItem)};
+		for (const handler of this.fileMenuHandlers)
+			handler(menu as unknown as Menu, file);
+		return commands;
+	}
+
 	registerView(type: string, creator: ViewCreator): void {
 		this.views.push({type, creator});
 	}
@@ -68,7 +82,7 @@ export class Setting {
 }
 
 export function normalizePath(path: string): string {
-	return path;
+	return path.replace(/^\/+/, "").replace(/\/{2,}/g, "/");
 }
 
 export class Notice {
@@ -87,6 +101,8 @@ export class TextFileView {
 	async save(clear?: boolean): Promise<void> {
 		this.saved.push(clear);
 	}
+
+	async onUnloadFile(): Promise<void> {}
 
 	onClose(): Promise<void> {
 		return Promise.resolve();
