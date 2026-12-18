@@ -1,7 +1,8 @@
 import {Notice, Plugin, TFile, WorkspaceLeaf} from 'obsidian';
 import LoaderSettingTab from './loader-settings-tab';
 import * as constants from './constants'
-import {path} from "./utils";
+import {createUntitledFile} from "./services/file-creation";
+import BaseView from "./views/base-view";
 import JsonView from "./views/json-view";
 import JsonlView from "./views/jsonl-view";
 import TxtView from "./views/txt-view";
@@ -11,6 +12,7 @@ import {registerExtensionsSafely} from "./services/extension-registration";
 
 export default class LoaderPlugin extends Plugin {
 	settings: LoaderPluginSettings;
+	private creationQueue = Promise.resolve();
 
 	onload(): void {
 		void this.loadSettings().then(() => {
@@ -110,9 +112,10 @@ export default class LoaderPlugin extends Plugin {
 					item
 						.setTitle(`Create .${fileExt} file`)
 						.setIcon("document")
-						.onClick(async () => {
+						.onClick(() => {
 							if (parent)
-								await this.createFile(parent.path, fileExt);
+								this.creationQueue = this.creationQueue.then(() => this.createFile(parent.path, fileExt));
+							return this.creationQueue;
 						});
 				});
 			})
@@ -120,17 +123,15 @@ export default class LoaderPlugin extends Plugin {
 	}
 
 	private async createFile(dirPath: string, extension: string): Promise<void> {
-		const {vault} = this.app;
-		const name = "Unknown";
-		const filePath = path.join(dirPath, `${name}.${extension}`);
-
 		try {
-			if (vault.getAbstractFileByPath(filePath))
-				throw new Error(`${filePath} already exists`);
-
-			const File = await vault.create(filePath, '');
-			const leaf = this.app.workspace.getLeaf(true);
-			await leaf.openFile(File);
+			const file = await createUntitledFile(this.app.vault, dirPath, extension);
+			const leaf = this.app.workspace.getLeaf(false);
+			await leaf.openFile(file, {active: true});
+			const {view} = leaf;
+			if (view.getViewType() === "empty")
+				new Notice(`Created ${file.path}, but Obsidian could not open it.`);
+			else if (view instanceof BaseView && view.file === file)
+				view.startNaming(file);
 		} catch (error) {
 			new Notice(error instanceof Error ? error.message : String(error));
 		}

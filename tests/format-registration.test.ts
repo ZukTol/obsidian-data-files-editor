@@ -1,27 +1,37 @@
 import {strict as assert} from "node:assert";
-import type {Menu, TAbstractFile} from "obsidian";
+import type {TAbstractFile} from "obsidian";
 import LoaderPlugin from "../src/main";
 import {VIEW_TYPE_TXT} from "../src/constants";
 import TxtView from "../src/views/txt-view";
+import YamlView from "../src/views/yaml-view";
 import {Plugin as PluginMock} from "./obsidian-mock";
 
 function getMenuTitles(plugin: PluginMock): string[] {
-	const titles: string[] = [];
-	const item = {
-		setTitle(title: string) {
-			titles.push(title);
-			return this;
-		},
-		setIcon() { return this; },
-		onClick() { return this; }
-	};
-	const menu = {addItem: (callback: (menuItem: typeof item) => void) => callback(item)};
-	for (const handler of plugin.fileMenuHandlers)
-		handler(menu as unknown as Menu, {path: "folder"} as TAbstractFile);
-	return titles;
+	return plugin.menuFor({path: "folder"} as TAbstractFile).map(command => command.title);
 }
 
 async function run(): Promise<void> {
+	const formats = ["Txt", "Json", "Jsonl", "Xml", "Yaml"];
+	for (const disabled of [null, ...formats]) {
+		const plugin = new LoaderPlugin(null as never, null as never);
+		const mock = plugin as unknown as PluginMock;
+		mock.data = disabled ? {[`doCreate${disabled}`]: false} :
+			Object.fromEntries(formats.map(format => [`doLoad${format}`, false]));
+		plugin.onload();
+		await mock.settingsTabAdded;
+		assert.deepEqual(getMenuTitles(mock), formats.filter(format => format !== disabled)
+			.map(format => `Create .${format.toLowerCase()} file`));
+		if (!disabled) {
+			assert.deepEqual(mock.extensions, []);
+			continue;
+		}
+		for (const [extension, View] of [["xsd", TxtView], ["yml", YamlView]] as const) {
+			const route = mock.extensions.find(entry => entry.extensions.includes(extension));
+			const factory = mock.views.find(view => view.type === route?.viewType);
+			assert.ok(factory?.creator(null as never) instanceof View, `opens .${extension} in ${View.name}`);
+		}
+	}
+
 	for (const doLoadTxt of [false, true]) {
 		for (const doLoadXml of [false, true]) {
 			for (const doCreateTxt of [false, true]) {
